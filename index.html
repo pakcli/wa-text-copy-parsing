@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WA Censor — Remove or Hide WhatsApp Usernames &amp; Patterns Offline</title>
+  <meta name="description" content="Paste WhatsApp chat exports and remove, censor, or rename usernames &amp; text patterns — entirely in your browser." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔒</text></svg>" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<nav id="navbar" role="navigation" aria-label="Main navigation">
+  <div class="nav-brand">
+    <div class="logo-icon" aria-hidden="true">🔒</div>
+    <div class="brand-text">
+      <span class="brand-title">WA Censor</span>
+      <span class="brand-tagline">Local-First Anonymizer</span>
+    </div>
+  </div>
+
+  <div class="nav-badges">
+    <span class="nav-badge badge-green">
+      <span class="dot-live"></span> 100% Private &amp; Offline
+    </span>
+  </div>
+
+  <div class="nav-actions">
+    <button class="nav-btn btn-sample-nav" id="btn-sample" title="Load sample WhatsApp chat">
+      ⚡ Sample Chat
+    </button>
+    <button class="nav-btn-icon" id="btn-help" title="Help &amp; Guide" aria-label="Help and Guide">
+      ❓ Help
+    </button>
+  </div>
+</nav>
+
+<!-- Offline banner -->
+<div id="offline-badge" class="offline-banner" style="display:none;">
+  📡 Offline mode — all features work 100% local
+</div>
+
+<!-- BENTO WORKSPACE -->
+<main class="bento-container">
+
+  <!-- LEFT COLUMN: INPUT & SETTINGS PANEL -->
+  <div class="bento-col bento-left">
+
+    <!-- BENTO ITEM 1: INPUT PANEL -->
+    <section class="bento-card bento-input" id="input-panel" aria-labelledby="input-heading">
+      <div class="panel-header">
+        <div class="panel-title-group">
+          <span class="panel-icon">📝</span>
+          <div>
+            <h2 class="panel-heading" id="input-heading">Input Chat</h2>
+            <p class="panel-sub">Paste WhatsApp export text</p>
+          </div>
+        </div>
+        <div class="panel-header-right">
+          <span id="detect-info" class="detect-badge" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <div class="panel-body input-body">
+        <textarea
+          id="input-area"
+          placeholder="Paste your WhatsApp export here...&#10;&#10;Example:&#10;[1:59 pm, 09/08/2026] Fulan: Assalamualaikum Bude"
+          aria-label="WhatsApp chat input"
+          spellcheck="false"
+        ></textarea>
+      </div>
+
+      <!-- Action bar with Auto-Process Toggle -->
+      <div id="action-bar" class="panel-actions">
+        <button class="btn-process" id="btn-process" aria-label="Process the chat">
+          ⚡ Process Text
+        </button>
+
+        <label class="auto-process-toggle" title="Automatically process when text or settings change">
+          <input type="checkbox" id="chk-auto-process" />
+          <span class="toggle-slider"></span>
+          <span class="toggle-label">⚡ Auto-Process</span>
+        </label>
+
+        <button class="btn-clear" id="btn-clear" aria-label="Clear all input">
+          🗑️ Clear
+        </button>
+      </div>
+    </section>
+
+    <!-- BENTO ITEM 2: SETTINGS & RULES PANEL -->
+    <section class="bento-card bento-settings" id="settings-panel">
+      <div class="panel-header">
+        <div class="panel-title-group">
+          <span class="panel-icon">⚙️</span>
+          <div>
+            <h2 class="panel-heading">Anonymization &amp; Rule Settings</h2>
+            <p class="panel-sub">Configure per-user outcome &amp; custom regex filters</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-body settings-body">
+
+        <!-- SECTION 1: DETECTED USERNAMES -->
+        <div id="usernames-section" style="display:none;" class="settings-group">
+          <div class="group-title">
+            <span>👥 Detected Usernames</span>
+            <span class="users-hint">Set outcome per person</span>
+          </div>
+          <div id="usernames-list" role="list" aria-label="Detected usernames"></div>
+        </div>
+
+        <!-- SECTION 2: CUSTOM REGEX & TEXT RULES -->
+        <div class="settings-group custom-rules-group">
+          <div class="group-header">
+            <div>
+              <span class="group-title-text">⚡ Custom Rules &amp; Regex Filters</span>
+              <p class="group-sub-text">Censor URLs, numbers, keywords, or regex patterns</p>
+            </div>
+            <button class="btn-add-rule" id="btn-add-rule" type="button">+ Add Rule</button>
+          </div>
+
+          <div id="custom-rules-list" class="rules-list"></div>
+        </div>
+
+      </div>
+    </section>
+
+  </div><!-- /.bento-left -->
+
+  <!-- RIGHT COLUMN: OUTPUT PANEL (FULL HEIGHT) -->
+  <div class="bento-col bento-right">
+
+    <!-- BENTO ITEM 3: OUTPUT PANEL -->
+    <section class="bento-card bento-output" id="output-panel" aria-labelledby="output-heading">
+      <div class="panel-header">
+        <div class="panel-title-group">
+          <span class="panel-icon">📄</span>
+          <div>
+            <h2 class="panel-heading" id="output-heading">Cleaned Output</h2>
+            <p class="panel-sub">Anonymized result ready to copy</p>
+          </div>
+        </div>
+        <button class="btn-copy" id="btn-copy" aria-label="Copy output to clipboard">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+          Copy Text
+        </button>
+      </div>
+
+      <div class="panel-body output-body">
+        <div id="placeholder-output" class="placeholder-output" aria-label="Output placeholder">
+          <div class="placeholder-icon">📋</div>
+          <h3>Processed Output Appears Here</h3>
+          <p>Paste text on the left, configure usernames &amp; rules, then click <strong>Process Text</strong>.</p>
+          <button class="btn-sample-inline" id="btn-sample-inline">⚡ Load Sample Data</button>
+        </div>
+        <pre id="output-text" style="display:none;" role="region" aria-label="Processed output" aria-live="polite"></pre>
+      </div>
+
+      <div id="stats-bar" aria-live="polite"></div>
+    </section>
+
+  </div><!-- /.bento-right -->
+
+</main>
+
+<!-- CONFIRMATION MODAL POPUP -->
+<div id="confirm-modal" class="modal-backdrop" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+  <div class="modal-card modal-card-sm">
+    <div class="modal-header">
+      <div class="modal-title-group">
+        <span class="modal-icon">⚠️</span>
+        <h3 id="confirm-title">Confirm Text Replacement</h3>
+      </div>
+      <button class="modal-close" id="btn-close-confirm" aria-label="Close modal">✕</button>
+    </div>
+
+    <div class="modal-body modal-body-confirm">
+      <p id="confirm-msg-text" class="confirm-msg">Are you sure you want to replace text?</p>
+
+      <div class="confirm-actions">
+        <button class="btn-confirm-cancel" id="btn-confirm-cancel" type="button">Cancel</button>
+        <button class="btn-confirm-yes" id="btn-confirm-yes" type="button">Yes, Replace</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HELP & GUIDE MODAL POPUP -->
+<div id="help-modal" class="modal-backdrop" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div class="modal-title-group">
+        <span class="modal-icon">❓</span>
+        <h3 id="modal-title">Help, Modes &amp; Privacy Guide</h3>
+      </div>
+      <button class="modal-close" id="btn-close-modal" aria-label="Close help modal">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="about-panel">
+        <button class="accordion-btn" aria-expanded="false" aria-controls="acc-modes">
+          <span class="acc-left">
+            <span class="acc-icon" aria-hidden="true">🔒</span>
+            Outcome Options Explained
+          </span>
+          <svg class="acc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+          </svg>
+        </button>
+        <div class="accordion-body" id="acc-modes">
+          <p><strong>🔒 Censor (Keep Spaces):</strong> Replaces non-space characters with <code>*</code> (e.g. <code>Fulan Ahmad</code> → <code>***** *****</code>).</p>
+          <p><strong>✱ Censor All (*):</strong> Replaces all characters including spaces with <code>*</code> (e.g. <code>Fulan Ahmad</code> → <code>***********</code>).</p>
+          <p><strong>🗑️ Remove:</strong> Completely strips the detected name or pattern match.</p>
+          <p><strong>✏️ Replace:</strong> Swaps match with custom alias text.</p>
+        </div>
+      </div>
+
+      <div class="about-panel">
+        <button class="accordion-btn" aria-expanded="false" aria-controls="acc-regex">
+          <span class="acc-left">
+            <span class="acc-icon" aria-hidden="true">⚡</span>
+            Rule Match Toggles
+          </span>
+          <svg class="acc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+          </svg>
+        </button>
+        <div class="accordion-body" id="acc-regex">
+          <p><strong>Text:</strong> Matches exact text substring.</p>
+          <p><strong>Regex:</strong> Evaluates pattern as Regular Expression (e.g. <code>https?://\S+</code>).</p>
+          <p><strong>Aa Exact Case:</strong> Enforces case-sensitive matching when toggled ON.</p>
+        </div>
+      </div>
+
+      <div class="about-panel">
+        <button class="accordion-btn" aria-expanded="false" aria-controls="acc-privacy">
+          <span class="acc-left">
+            <span class="acc-icon" aria-hidden="true">🛡️</span>
+            100% Client-Side Privacy
+          </span>
+          <svg class="acc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
+          </svg>
+        </button>
+        <div class="accordion-body" id="acc-privacy">
+          <p>Runs <strong>100% inside your browser</strong>. Zero servers, zero network calls, zero tracking.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Footer -->
+<footer class="bento-footer">
+  <span>WA Censor — Built local-first. No server. No tracking.</span>
+  <span>Inspired by <a href="https://github.com/pakcli/client-side-pdf-editor" target="_blank" rel="noopener">Client-Side PDF Editor</a></span>
+</footer>
+
+<!-- Toast -->
+<div id="toast" role="status" aria-live="assertive"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
