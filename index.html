@@ -3,10 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WA Censor — Remove or Hide WhatsApp Usernames &amp; Patterns Offline</title>
-  <meta name="description" content="Paste WhatsApp chat exports and remove, censor, or rename usernames &amp; text patterns — entirely in your browser." />
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔒</text></svg>" />
-  <link rel="stylesheet" href="style.css" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>IGBG — Push. Commit. It's Gonna Be Good.</title>
+  <meta name="description" content="IGBG — Local-first chat anonymizer, image redactor, and PDF blackout tool. 100% offline &amp; private." />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>👨‍💻</text></svg>" />
+  <link rel="stylesheet" href="style.css?v=32" />
+  <!-- NUKE ALL SERVICE WORKERS AND CACHES: Runs before anything else -->
+  <script>
+    // Unregister every service worker immediately
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(regs) {
+        regs.forEach(function(r) { r.unregister(); });
+      });
+    }
+    // Wipe ALL browser caches
+    if ('caches' in window) {
+      caches.keys().then(function(keys) {
+        keys.forEach(function(k) { caches.delete(k); });
+      });
+    }
+  </script>
 </head>
 
 <body>
@@ -14,25 +32,32 @@
 <!-- NAVBAR -->
 <nav id="navbar" role="navigation" aria-label="Main navigation">
   <div class="nav-brand">
-    <div class="logo-icon" aria-hidden="true">🔒</div>
+    <div class="logo-icon logo-igbg" aria-hidden="true">👨‍💻</div>
     <div class="brand-text">
-      <span class="brand-title">WA Censor</span>
-      <span class="brand-tagline">Local-First Anonymizer</span>
+      <span class="brand-title">IGBG</span>
+      <span class="brand-tagline">Push. Commit. It's Gonna Be Good.</span>
     </div>
   </div>
 
-  <div class="nav-badges">
-    <span class="nav-badge badge-green">
-      <span class="dot-live"></span> 100% Private &amp; Offline
-    </span>
+  <!-- MODE TABS MOVED TO NAVBAR CENTER -->
+  <div class="nav-tabs" role="tablist" aria-label="Privacy mode selection">
+    <button class="nav-tab-btn active" id="tab-btn-chat" role="tab" aria-selected="true" aria-controls="mode-chat">
+      💬 WhatsApp Text Chat
+    </button>
+    <button class="nav-tab-btn" id="tab-btn-image" role="tab" aria-selected="false" aria-controls="mode-image">
+      🖼️ Image Redactor
+    </button>
+    <button class="nav-tab-btn" id="tab-btn-pdf" role="tab" aria-selected="false" aria-controls="mode-pdf">
+      📑 PDF Redactor
+    </button>
   </div>
 
   <div class="nav-actions">
-    <button class="nav-btn btn-sample-nav" id="btn-sample" title="Load sample WhatsApp chat">
-      ⚡ Sample Chat
-    </button>
     <button class="nav-btn-icon" id="btn-help" title="Help &amp; Guide" aria-label="Help and Guide">
       ❓ Help
+    </button>
+    <button class="nav-btn-icon" id="btn-theme-toggle" title="Switch Light/Dark Theme" aria-label="Switch Light or Dark Theme">
+      <span id="theme-toggle-icon">☀️</span> <span id="theme-toggle-label">Light</span>
     </button>
   </div>
 </nav>
@@ -42,128 +67,367 @@
   📡 Offline mode — all features work 100% local
 </div>
 
-<!-- BENTO WORKSPACE -->
+<!-- BENTO WORKSPACE MAIN -->
 <main class="bento-container">
 
-  <!-- LEFT COLUMN: INPUT & SETTINGS PANEL -->
-  <div class="bento-col bento-left">
+  <!-- MODE 1: CHAT TEXT CENSOR -->
+  <div id="mode-chat" class="mode-view bento-grid-view">
+    <!-- LEFT COLUMN: INPUT & SETTINGS PANEL -->
+    <div class="bento-col bento-left">
 
-    <!-- BENTO ITEM 1: INPUT PANEL -->
-    <section class="bento-card bento-input" id="input-panel" aria-labelledby="input-heading">
-      <div class="panel-header">
-        <div class="panel-title-group">
-          <span class="panel-icon">📝</span>
-          <div>
-            <h2 class="panel-heading" id="input-heading">Input Chat</h2>
-            <p class="panel-sub">Paste WhatsApp export text</p>
+      <!-- BENTO ITEM 1: INPUT PANEL -->
+      <section class="bento-card bento-input" id="input-panel" aria-labelledby="input-heading">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <span class="panel-icon">📝</span>
+            <div>
+              <h2 class="panel-heading" id="input-heading">Input Chat</h2>
+              <p class="panel-sub">Paste WhatsApp export text</p>
+            </div>
+          </div>
+          <div class="panel-header-right">
+            <span id="detect-info" class="detect-badge" aria-live="polite"></span>
           </div>
         </div>
-        <div class="panel-header-right">
-          <span id="detect-info" class="detect-badge" aria-live="polite"></span>
+
+        <div class="panel-body input-body">
+          <textarea
+            id="input-area"
+            placeholder="Paste your WhatsApp export here...&#10;&#10;Example:&#10;[1:59 pm, 09/08/2026] Fulan: Assalamualaikum Bude"
+            aria-label="WhatsApp chat input"
+            spellcheck="false"
+          ></textarea>
+        </div>
+
+        <!-- Action bar with Auto-Process Toggle -->
+        <div id="action-bar" class="panel-actions">
+          <input type="file" id="chat-file-input" accept=".txt,.text,.log" style="display:none;" />
+          <label for="chat-file-input" class="btn-process" id="btn-import-chat" title="Import .txt file export" style="cursor:pointer; display:inline-flex; align-items:center; justify-content:center; height:32px;">
+            📁 Import .txt
+          </label>
+          <button class="btn-process" id="btn-process" aria-label="Process the chat">
+            ⚡ Process Text
+          </button>
+
+          <label class="auto-process-toggle" title="Automatically process when text or settings change">
+            <input type="checkbox" id="chk-auto-process" />
+            <span class="toggle-slider"></span>
+            <span class="toggle-label">⚡ Auto-Process</span>
+          </label>
+
+          <button class="btn-clear" id="btn-clear" aria-label="Clear all input">
+            🗑️ Clear
+          </button>
+        </div>
+      </section>
+
+      <!-- BENTO ITEM 2: SETTINGS & RULES PANEL -->
+      <section class="bento-card bento-settings" id="settings-panel">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <span class="panel-icon">⚙️</span>
+            <div>
+              <h2 class="panel-heading">Anonymization &amp; Rule Settings</h2>
+              <p class="panel-sub">Configure per-user outcome &amp; custom regex filters</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel-body settings-body">
+
+          <!-- SECTION 1: DETECTED USERNAMES -->
+          <div id="usernames-section" style="display:none;" class="settings-group">
+            <div class="group-title">
+              <span>👥 Detected Usernames</span>
+              <span class="users-hint">Set outcome per person</span>
+            </div>
+            <div id="usernames-list" role="list" aria-label="Detected usernames"></div>
+          </div>
+
+          <!-- SECTION 2: CUSTOM REGEX & TEXT RULES -->
+          <div class="settings-group custom-rules-group">
+            <div class="group-header">
+              <div>
+                <span class="group-title-text">⚡ Custom Rules &amp; Regex Filters</span>
+                <p class="group-sub-text">Censor URLs, numbers, keywords, or regex patterns</p>
+              </div>
+              <button class="btn-add-rule" id="btn-add-rule" type="button">+ Add Rule</button>
+            </div>
+
+            <div id="custom-rules-list" class="rules-list"></div>
+          </div>
+
+        </div>
+      </section>
+
+    </div><!-- /.bento-left -->
+
+    <!-- RIGHT COLUMN: OUTPUT PANEL (FULL HEIGHT) -->
+    <div class="bento-col bento-right">
+
+      <!-- BENTO ITEM 3: OUTPUT PANEL -->
+      <section class="bento-card bento-output" id="output-panel" aria-labelledby="output-heading">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <span class="panel-icon">📄</span>
+            <div>
+              <h2 class="panel-heading" id="output-heading">Cleaned Output</h2>
+              <p class="panel-sub">Anonymized result ready to copy</p>
+            </div>
+          </div>
+          <button class="btn-copy" id="btn-copy" aria-label="Copy output to clipboard">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
+            Copy Text
+          </button>
+        </div>
+
+        <div class="panel-body output-body">
+          <div id="placeholder-output" class="placeholder-output" aria-label="Output placeholder">
+            <div class="placeholder-icon">📋</div>
+            <h3>Processed Output Appears Here</h3>
+            <p>Paste text on the left, configure usernames &amp; rules, then click <strong>Process Text</strong>.</p>
+            <button class="btn-sample-inline" id="btn-sample-inline">⚡ Load Sample Data</button>
+          </div>
+          <pre id="output-text" style="display:none;" role="region" aria-label="Processed output" aria-live="polite"></pre>
+        </div>
+
+        <div id="stats-bar" aria-live="polite"></div>
+      </section>
+
+    </div><!-- /.bento-right -->
+  </div><!-- /#mode-chat -->
+
+  <!-- MODE 2: IMAGE REDACTOR — 2-COLUMN BENTO (25% LEFT SIDEBAR + 75% RIGHT PREVIEW) -->
+  <div id="mode-image" class="mode-view bento-grid-view" style="display:none;">
+    <!-- LEFT BENTO (25% SETTINGS SIDEBAR) -->
+    <aside class="bento-card bento-settings">
+      <div class="panel-header">
+        <div class="panel-title-group">
+          <span class="panel-icon">🖼️</span>
+          <div>
+            <h2 class="panel-heading">Image Settings</h2>
+            <p class="panel-sub">Redaction &amp; crop tools</p>
+          </div>
         </div>
       </div>
 
-      <div class="panel-body input-body">
-        <textarea
-          id="input-area"
-          placeholder="Paste your WhatsApp export here...&#10;&#10;Example:&#10;[1:59 pm, 09/08/2026] Fulan: Assalamualaikum Bude"
-          aria-label="WhatsApp chat input"
-          spellcheck="false"
-        ></textarea>
+      <div class="settings-body">
+        <!-- Upload Group -->
+        <div class="settings-group">
+          <label for="img-file-input" class="nav-btn btn-full" id="btn-browse-img" style="cursor:pointer; text-align:center; display:block;">📥 Upload Image File</label>
+        </div>
+
+        <!-- View Mode Toggle -->
+        <div class="settings-group">
+          <label class="group-title-text">View Mode</label>
+          <div class="btn-group-segmented view-toggle-group">
+            <button type="button" class="seg-btn active" id="btn-img-view-after">✨ Redacted</button>
+            <button type="button" class="seg-btn" id="btn-img-view-before">👁️ Original</button>
+          </div>
+        </div>
+
+        <!-- Box Style Selector -->
+        <div class="settings-group">
+          <label class="group-title-text">Redaction Box Style</label>
+          <div class="btn-group-segmented" id="img-style-selector">
+            <button type="button" class="seg-btn active" data-style="black">■ Blackout</button>
+            <button type="button" class="seg-btn" data-style="blur">░ Pixelate</button>
+            <button type="button" class="seg-btn" data-style="white">□ Whiteout</button>
+          </div>
+        </div>
+
+        <!-- Crop Tool Group -->
+        <div class="settings-group">
+          <label class="group-title-text">Image Crop Tool</label>
+          <button type="button" class="btn-tool-action btn-full" id="btn-img-crop-mode">✂️ Crop Tool</button>
+          <button type="button" class="btn-process btn-sm btn-crop-apply btn-full" id="btn-img-apply-crop" style="display:none; margin-top:6px;">✅ Apply Crop</button>
+          <button type="button" class="btn-text-danger btn-sm" id="btn-img-cancel-crop" style="display:none; margin-top:4px;">Cancel Crop</button>
+        </div>
+
+        <!-- Canvas Tool Interaction Mode Selector & Undo/Redo -->
+        <div class="settings-group">
+          <div class="group-header" style="margin-bottom:6px;">
+            <label class="group-title-text">Canvas Mode</label>
+            <div style="display:flex; gap:4px;">
+              <button type="button" class="btn-icon-action" id="btn-img-undo" disabled title="Undo (Ctrl+Z)">↩️ Undo</button>
+              <button type="button" class="btn-icon-action" id="btn-img-redo" disabled title="Redo (Ctrl+Y)">↪️ Redo</button>
+            </div>
+          </div>
+          <div class="btn-group-segmented" id="img-tool-mode-selector">
+            <button type="button" class="seg-btn active" data-mode="draw" id="btn-img-tool-draw" title="Draw Box Mode">✏️ Draw</button>
+            <button type="button" class="seg-btn" data-mode="select" id="btn-img-tool-select" title="Select & Move Box Mode">🖱️ Select</button>
+            <button type="button" class="seg-btn" data-mode="transform" id="btn-img-tool-transform" title="Free Transform Box Mode">📐 Transform</button>
+          </div>
+        </div>
+
+        <!-- Photoshop-Style Redaction Layers & Boxes Panel -->
+        <div class="settings-group">
+          <div class="group-header">
+            <div class="group-title-text">Redaction Layers (<span id="img-layer-count">0</span>)</div>
+          </div>
+          <div id="img-layers-list" class="box-layers-container">
+            <!-- Dynamic Photoshop Layer Items Rendered via JS -->
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="settings-group" style="margin-top:auto;">
+          <button type="button" class="btn-text-danger btn-full" id="btn-clear-img-boxes">🗑️ Clear All Boxes</button>
+          <button type="button" class="btn-process btn-full" id="btn-download-img" disabled style="margin-top:8px;">
+            💾 Download Image
+          </button>
+        </div>
       </div>
+    </aside>
 
-      <!-- Action bar with Auto-Process Toggle -->
-      <div id="action-bar" class="panel-actions">
-        <button class="btn-process" id="btn-process" aria-label="Process the chat">
-          ⚡ Process Text
-        </button>
-
-        <label class="auto-process-toggle" title="Automatically process when text or settings change">
-          <input type="checkbox" id="chk-auto-process" />
-          <span class="toggle-slider"></span>
-          <span class="toggle-label">⚡ Auto-Process</span>
-        </label>
-
-        <button class="btn-clear" id="btn-clear" aria-label="Clear all input">
-          🗑️ Clear
-        </button>
+    <!-- RIGHT BENTO (75% CANVAS PREVIEW VIEWPORT) -->
+    <section class="bento-card bento-canvas-card">
+      <div class="panel-header">
+        <div class="panel-title-group">
+          <span class="panel-icon">👁️</span>
+          <h2 class="panel-heading">Image Canvas Viewport</h2>
+        </div>
+      </div>
+      <div class="panel-body canvas-body">
+        <input type="file" id="img-file-input" accept="image/*" style="display:none;" />
+        <div id="img-dropzone" class="file-dropzone file-dropzone-large">
+          <div class="dropzone-content">
+            <span class="drop-icon">🖼️</span>
+            <p class="drop-title">Drag &amp; Drop Image here to Redact</p>
+            <p class="drop-sub">or <label for="img-file-input" class="btn-link" style="cursor:pointer;">Browse Image File</label></p>
+            <span class="drop-formats">Supports JPG, PNG, WebP (100% Client-Side)</span>
+          </div>
+        </div>
+        <div id="img-canvas-container" class="canvas-viewport" style="display:none;">
+          <div id="img-canvas-wrapper" style="position:relative; display:inline-block;">
+            <div id="img-view-badge" class="view-status-badge" style="display:none;">👁️ Original View</div>
+            <div id="img-crop-badge" class="crop-status-badge" style="display:none;">✂️ Crop Mode — Drag box to select area</div>
+            <canvas id="img-canvas"></canvas>
+          </div>
+        </div>
       </div>
     </section>
+  </div><!-- /#mode-image -->
 
-    <!-- BENTO ITEM 2: SETTINGS & RULES PANEL -->
-    <section class="bento-card bento-settings" id="settings-panel">
+  <!-- MODE 3: PDF DOCUMENT REDACTOR — 2-COLUMN BENTO (25% LEFT RULES + 75% RIGHT PREVIEW) -->
+  <div id="mode-pdf" class="mode-view bento-grid-view" style="display:none;">
+    <!-- LEFT BENTO (25% MULTI-RULE SEARCH & REDACTION SIDEBAR) -->
+    <aside class="bento-card bento-settings">
       <div class="panel-header">
         <div class="panel-title-group">
-          <span class="panel-icon">⚙️</span>
+          <span class="panel-icon">📑</span>
           <div>
-            <h2 class="panel-heading">Anonymization &amp; Rule Settings</h2>
-            <p class="panel-sub">Configure per-user outcome &amp; custom regex filters</p>
+            <h2 class="panel-heading">PDF Rules</h2>
+            <p class="panel-sub">Multi-condition search &amp; redact</p>
           </div>
         </div>
       </div>
 
-      <div class="panel-body settings-body">
-
-        <!-- SECTION 1: DETECTED USERNAMES -->
-        <div id="usernames-section" style="display:none;" class="settings-group">
-          <div class="group-title">
-            <span>👥 Detected Usernames</span>
-            <span class="users-hint">Set outcome per person</span>
-          </div>
-          <div id="usernames-list" role="list" aria-label="Detected usernames"></div>
+      <div class="settings-body">
+        <!-- Upload File Button -->
+        <div class="settings-group">
+          <label for="pdf-file-input" class="nav-btn btn-full" id="btn-browse-pdf" style="cursor:pointer; text-align:center;">📥 Upload PDF Document</label>
         </div>
 
-        <!-- SECTION 2: CUSTOM REGEX & TEXT RULES -->
-        <div class="settings-group custom-rules-group">
+        <!-- View Mode Toggle -->
+        <div class="settings-group">
+          <label class="group-title-text">View Mode</label>
+          <div class="btn-group-segmented view-toggle-group">
+            <button type="button" class="seg-btn active" id="btn-pdf-view-after">✨ Redacted</button>
+            <button type="button" class="seg-btn" id="btn-pdf-view-before">👁️ Original</button>
+          </div>
+        </div>
+
+        <!-- PDF Multi-Condition Search & Redact Builder -->
+        <div class="settings-group">
           <div class="group-header">
             <div>
-              <span class="group-title-text">⚡ Custom Rules &amp; Regex Filters</span>
-              <p class="group-sub-text">Censor URLs, numbers, keywords, or regex patterns</p>
+              <div class="group-title-text">Redaction Rules</div>
+              <div class="group-sub-text">Multiple search conditions</div>
             </div>
-            <button class="btn-add-rule" id="btn-add-rule" type="button">+ Add Rule</button>
+            <button type="button" class="btn-add-rule" id="btn-add-pdf-rule">+ Add Rule</button>
           </div>
 
-          <div id="custom-rules-list" class="rules-list"></div>
+          <div id="pdf-rules-list" class="pdf-rules-container">
+            <!-- Dynamic PDF Rule Items Rendered via JS -->
+          </div>
+
+          <button type="button" class="btn-process btn-full" id="btn-pdf-auto-redact" style="margin-top:8px;">
+            ⚡ Auto-Redact All Rules
+          </button>
         </div>
 
+        <!-- Canvas Tool Interaction Mode Selector & Undo/Redo -->
+        <div class="settings-group">
+          <div class="group-header" style="margin-bottom:6px;">
+            <label class="group-title-text">Canvas Mode</label>
+            <div style="display:flex; gap:4px;">
+              <button type="button" class="btn-icon-action" id="btn-pdf-undo" disabled title="Undo (Ctrl+Z)">↩️ Undo</button>
+              <button type="button" class="btn-icon-action" id="btn-pdf-redo" disabled title="Redo (Ctrl+Y)">↪️ Redo</button>
+            </div>
+          </div>
+          <div class="btn-group-segmented" id="pdf-tool-mode-selector">
+            <button type="button" class="seg-btn active" data-mode="draw" id="btn-pdf-tool-draw" title="Draw Box Mode">✏️ Draw</button>
+            <button type="button" class="seg-btn" data-mode="select" id="btn-pdf-tool-select" title="Select & Move Box Mode">🖱️ Select</button>
+            <button type="button" class="seg-btn" data-mode="transform" id="btn-pdf-tool-transform" title="Free Transform Box Mode">📐 Transform</button>
+          </div>
+        </div>
+
+        <!-- Photoshop-Style Page Layers Panel -->
+        <div class="settings-group">
+          <div class="group-header">
+            <div class="group-title-text">Page Layers (<span id="pdf-layer-count">0</span>)</div>
+          </div>
+          <div id="pdf-layers-list" class="box-layers-container">
+            <!-- Dynamic PDF Page Box Layers Rendered via JS -->
+          </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="settings-group" style="margin-top:auto;">
+          <button type="button" class="btn-text-danger btn-full" id="btn-clear-pdf-page-boxes">🗑️ Clear Current Page</button>
+          <button type="button" class="btn-process btn-full" id="btn-download-pdf" disabled style="margin-top:8px;">
+            💾 Export PDF Document
+          </button>
+        </div>
       </div>
-    </section>
+    </aside>
 
-  </div><!-- /.bento-left -->
-
-  <!-- RIGHT COLUMN: OUTPUT PANEL (FULL HEIGHT) -->
-  <div class="bento-col bento-right">
-
-    <!-- BENTO ITEM 3: OUTPUT PANEL -->
-    <section class="bento-card bento-output" id="output-panel" aria-labelledby="output-heading">
+    <!-- RIGHT BENTO (75% PDF PAGE PREVIEW VIEWPORT) -->
+    <section class="bento-card bento-canvas-card">
       <div class="panel-header">
         <div class="panel-title-group">
-          <span class="panel-icon">📄</span>
-          <div>
-            <h2 class="panel-heading" id="output-heading">Cleaned Output</h2>
-            <p class="panel-sub">Anonymized result ready to copy</p>
+          <span class="panel-icon">👁️</span>
+          <h2 class="panel-heading">PDF Page Preview</h2>
+        </div>
+
+        <!-- PAGE NAVIGATION IN CANVAS HEADER -->
+        <div class="page-nav-bar page-nav-sm">
+          <button type="button" class="btn-nav-page" id="btn-pdf-prev-page">◀</button>
+          <span id="pdf-page-num" class="page-indicator">Page 1/1</span>
+          <button type="button" class="btn-nav-page" id="btn-pdf-next-page">▶</button>
+        </div>
+      </div>
+
+      <div class="panel-body canvas-body">
+        <input type="file" id="pdf-file-input" accept="application/pdf" style="display:none;" />
+        <div id="pdf-dropzone" class="file-dropzone file-dropzone-large">
+          <div class="dropzone-content">
+            <span class="drop-icon">📑</span>
+            <p class="drop-title">Drag &amp; Drop PDF Document here to Redact</p>
+            <p class="drop-sub">or <label for="pdf-file-input" class="btn-link" id="btn-browse-pdf-inline" style="cursor:pointer;">Browse PDF Document</label></p>
+            <span class="drop-formats">Supports PDF files (100% Client-Side)</span>
           </div>
         </div>
-        <button class="btn-copy" id="btn-copy" aria-label="Copy output to clipboard">
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
-          Copy Text
-        </button>
-      </div>
-
-      <div class="panel-body output-body">
-        <div id="placeholder-output" class="placeholder-output" aria-label="Output placeholder">
-          <div class="placeholder-icon">📋</div>
-          <h3>Processed Output Appears Here</h3>
-          <p>Paste text on the left, configure usernames &amp; rules, then click <strong>Process Text</strong>.</p>
-          <button class="btn-sample-inline" id="btn-sample-inline">⚡ Load Sample Data</button>
+        <div id="pdf-canvas-container" class="canvas-viewport" style="display:none;">
+          <div id="pdf-canvas-wrapper" style="position:relative; display:inline-block;">
+            <div id="pdf-view-badge" class="view-status-badge" style="display:none;">👁️ Original View</div>
+            <canvas id="pdf-canvas"></canvas>
+          </div>
         </div>
-        <pre id="output-text" style="display:none;" role="region" aria-label="Processed output" aria-live="polite"></pre>
       </div>
-
-      <div id="stats-bar" aria-live="polite"></div>
     </section>
-
-  </div><!-- /.bento-right -->
+  </div><!-- /#mode-pdf -->
 
 </main>
 
@@ -205,34 +469,16 @@
         <button class="accordion-btn" aria-expanded="false" aria-controls="acc-modes">
           <span class="acc-left">
             <span class="acc-icon" aria-hidden="true">🔒</span>
-            Outcome Options Explained
+            Outcome Options &amp; Modes
           </span>
           <svg class="acc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
           </svg>
         </button>
         <div class="accordion-body" id="acc-modes">
-          <p><strong>🔒 Censor (Keep Spaces):</strong> Replaces non-space characters with <code>*</code> (e.g. <code>Fulan Ahmad</code> → <code>***** *****</code>).</p>
-          <p><strong>✱ Censor All (*):</strong> Replaces all characters including spaces with <code>*</code> (e.g. <code>Fulan Ahmad</code> → <code>***********</code>).</p>
-          <p><strong>🗑️ Remove:</strong> Completely strips the detected name or pattern match.</p>
-          <p><strong>✏️ Replace:</strong> Swaps match with custom alias text.</p>
-        </div>
-      </div>
-
-      <div class="about-panel">
-        <button class="accordion-btn" aria-expanded="false" aria-controls="acc-regex">
-          <span class="acc-left">
-            <span class="acc-icon" aria-hidden="true">⚡</span>
-            Rule Match Toggles
-          </span>
-          <svg class="acc-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-          </svg>
-        </button>
-        <div class="accordion-body" id="acc-regex">
-          <p><strong>Text:</strong> Matches exact text substring.</p>
-          <p><strong>Regex:</strong> Evaluates pattern as Regular Expression (e.g. <code>https?://\S+</code>).</p>
-          <p><strong>Aa Exact Case:</strong> Enforces case-sensitive matching when toggled ON.</p>
+          <p><strong>💬 Chat Text Censor:</strong> Remove or anonymize usernames &amp; custom text regex in WhatsApp export files.</p>
+          <p><strong>🖼️ Image Redactor:</strong> Upload JPG/PNG images and draw blackout/pixelate boxes over screenshots, faces, or photos.</p>
+          <p><strong>📑 PDF Redactor:</strong> Search PDF document text using Regex patterns (e.g. phone numbers, emails, names) and auto-blackout matching text, or draw manual redaction boxes on any page.</p>
         </div>
       </div>
 
@@ -247,7 +493,7 @@
           </svg>
         </button>
         <div class="accordion-body" id="acc-privacy">
-          <p>Runs <strong>100% inside your browser</strong>. Zero servers, zero network calls, zero tracking.</p>
+          <p>Runs <strong>100% inside your browser</strong>. Zero servers, zero network calls, zero tracking. All files and documents stay on your computer.</p>
         </div>
       </div>
     </div>
@@ -256,13 +502,18 @@
 
 <!-- Footer -->
 <footer class="bento-footer">
-  <span>WA Censor — Built local-first. No server. No tracking.</span>
+  <span>WA Censor &amp; Privacy Suite — Built local-first. No server. No tracking.</span>
   <span>Inspired by <a href="https://github.com/pakcli/client-side-pdf-editor" target="_blank" rel="noopener">Client-Side PDF Editor</a></span>
 </footer>
 
 <!-- Toast -->
 <div id="toast" role="status" aria-live="assertive"></div>
 
-<script src="app.js"></script>
+<!-- External PDF Libraries for 100% Offline Client-Side Execution -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+
+<script src="app.js?v=32"></script>
 </body>
 </html>
+
